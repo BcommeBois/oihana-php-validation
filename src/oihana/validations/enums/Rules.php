@@ -44,6 +44,12 @@ class Rules
      * after:2016
      * after:2016-12-31 09:56:02
      * ```
+     *
+     * ⚠️ The Somnambulist rule registered under this name is **fatal** on an
+     * absent value and on a value that is not a date : both raise instead of
+     * failing, so the request ends in a `500` rather than a validation error.
+     * Register {@see \oihana\validations\rules\AfterRule} under this same name to
+     * replace it with the safe implementation.
      */
     public const string AFTER = 'after' ;
 

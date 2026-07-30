@@ -40,6 +40,27 @@ $validation->passes(); // true
 
 The name passed to `addRule()` is arbitrary, but using the canonical value from `enums\Rules` (for example `Rules::COLOR` instead of the literal `'color'`) keeps registrations and rule strings consistent across the codebase.
 
+### Replacing a built-in rule
+
+`addRule()` is a plain assignment into the factory's rule map, and the map already holds the rules Somnambulist registers at construction. Registering under a name that is **already taken** therefore replaces it — a documented extension point, not a trick: "rules are defined as service classes that may be overridden with an alternative implementation."
+
+```php
+use Somnambulist\Components\Validation\Factory;
+
+use oihana\validations\enums\Rules;
+use oihana\validations\rules\AfterRule;
+
+$factory = new Factory();
+$factory->addRule( Rules::AFTER, new AfterRule() );   // takes over 'after'
+```
+
+Nothing written against the replaced name has to change — every `after:…` in every rule string keeps working, and only the behaviour behind it does. This is how [`AfterRule`](other-rules.md#afterrule) makes the shipped `after` usable on a field that may be absent.
+
+Two things are worth knowing before doing it:
+
+- **The replacement is scoped to the factory it is registered on.** Each consumer builds its own, so replacing a rule in one place leaves every other validator untouched. Opting in is per-factory, never global.
+- **Only the behaviour changes, not the vocabulary.** A reader of the rule string sees `after` and has no way to tell which implementation answers. Document the replacement where the factory is built.
+
 ## The `Rules` reference
 
 `oihana\validations\enums\Rules` is **not** a native PHP enum — it is a plain class using `ConstantsTrait`, holding the canonical rule-name strings as `public const string` members. Each constant maps a readable identifier (`Rules::GREATER_THAN`) to the token actually written in a rule string (`'gt'`). Some constants name the oihana rules shipped by this library (color, geo, ISO 8601, …); others mirror the built-in Somnambulist rules so the same vocabulary covers both. The constant value — not the constant name — is what you write in a rule string.
@@ -109,7 +130,7 @@ The `i18n` map rule shown above is registered by name in the same way; see [i18n
 | `Rules::DIGITS_BETWEEN` | `digits_between` | Numeric value whose digit count is within a range. |
 | `Rules::REGEX` | `regex` | Value matches a regular expression. |
 | `Rules::DATE` | `date` | Valid date for a given format (default `Y-m-d`). |
-| `Rules::AFTER` / `Rules::BEFORE` | `after` / `before` | Date after / before a `strtotime`-parsable bound. |
+| `Rules::AFTER` / `Rules::BEFORE` | `after` / `before` | Date after / before a `strtotime`-parsable bound. ⚠️ The shipped `after` is **fatal** on an absent or unreadable value; see [`AfterRule`](other-rules.md#afterrule) for the safe replacement. |
 | `Rules::EMAIL` | `email` | Valid email address. |
 | `Rules::URL` | `url` | Valid URL (optional scheme restriction). |
 | `Rules::UUID` | `uuid` | Valid, non-nil UUID. |

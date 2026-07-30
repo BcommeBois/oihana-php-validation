@@ -68,7 +68,7 @@ rules( 'required', between( 0, 120 ) ); // "required|between:0,120"
 - [Règles géographiques](geo.md) — `LatitudeRule`, `LongitudeRule`, `ElevationRule`.
 - [Règles i18n & postales](i18n.md) — `I18nRule`, `PostalCodeRule`.
 - [Règles liées aux modèles](models.md) — `ExistModelRule`, `UniqueModelRule` et le conteneur.
-- [Autres règles](other-rules.md) — couleur, constantes, instance-of, starts-with, règles auth et HTTP.
+- [Autres règles](other-rules.md) — bornes de date, couleur, constantes, instance-of, starts-with, règles auth et HTTP.
 - [Helpers](helpers.md) — les fonctions de chaîne de règles autochargées.
 - [Règles sur mesure](custom-rules.md) — écrire sa propre règle sur les abstractions fournies.
 

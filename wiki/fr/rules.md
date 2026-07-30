@@ -40,6 +40,27 @@ $validation->passes(); // true
 
 Le nom passé à `addRule()` est arbitraire, mais utiliser la valeur canonique de `enums\Rules` (par exemple `Rules::COLOR` plutôt que le littéral `'color'`) maintient la cohérence entre les enregistrements et les chaînes de règles à travers tout le code.
 
+### Remplacer une règle intégrée
+
+`addRule()` est une simple affectation dans la table des règles de la fabrique, et cette table contient déjà les règles que Somnambulist enregistre à sa construction. Enregistrer sous un nom **déjà pris** le remplace donc — c'est un point d'extension prévu, pas un contournement : « les règles sont définies comme des classes de service qui peuvent être remplacées par une implémentation alternative ».
+
+```php
+use Somnambulist\Components\Validation\Factory;
+
+use oihana\validations\enums\Rules;
+use oihana\validations\rules\AfterRule;
+
+$factory = new Factory();
+$factory->addRule( Rules::AFTER, new AfterRule() );   // prend la place de 'after'
+```
+
+Rien de ce qui est écrit avec le nom remplacé n'a besoin de changer — chaque `after:…` de chaque chaîne de règles continue de fonctionner, et seul le comportement derrière lui change. C'est ainsi que [`AfterRule`](other-rules.md#afterrule) rend le `after` fourni utilisable sur un champ qui peut être absent.
+
+Deux choses à savoir avant de le faire :
+
+- **Le remplacement ne vaut que pour la fabrique sur laquelle il est enregistré.** Chaque consommateur construit la sienne, donc remplacer une règle à un endroit laisse tous les autres validateurs intacts. L'adhésion se fait fabrique par fabrique, jamais globalement.
+- **Seul le comportement change, pas le vocabulaire.** Qui lit la chaîne de règles voit `after` et n'a aucun moyen de savoir quelle implémentation répond. Documentez le remplacement là où la fabrique est construite.
+
 ## La référence `Rules`
 
 `oihana\validations\enums\Rules` n'est **pas** un enum PHP natif : c'est une simple classe utilisant `ConstantsTrait`, qui contient les noms de règles canoniques sous forme de membres `public const string`. Chaque constante associe un identifiant lisible (`Rules::GREATER_THAN`) au jeton réellement écrit dans une chaîne de règles (`'gt'`). Certaines constantes nomment les règles oihana fournies par cette bibliothèque (couleur, géo, ISO 8601, …) ; d'autres reflètent les règles Somnambulist intégrées, afin qu'un même vocabulaire couvre les deux. C'est la valeur de la constante — et non son nom — que l'on écrit dans une chaîne de règles.
@@ -109,7 +130,7 @@ La règle de carte `i18n` montrée plus haut s'enregistre par son nom de la mêm
 | `Rules::DIGITS_BETWEEN` | `digits_between` | Valeur numérique dont le nombre de chiffres est dans un intervalle. |
 | `Rules::REGEX` | `regex` | La valeur correspond à une expression régulière. |
 | `Rules::DATE` | `date` | Date valide pour un format donné (défaut `Y-m-d`). |
-| `Rules::AFTER` / `Rules::BEFORE` | `after` / `before` | Date après / avant une borne analysable par `strtotime`. |
+| `Rules::AFTER` / `Rules::BEFORE` | `after` / `before` | Date après / avant une borne analysable par `strtotime`. ⚠️ Le `after` fourni est **fatal** sur une valeur absente ou illisible ; voir [`AfterRule`](other-rules.md#afterrule) pour le remplacement sûr. |
 | `Rules::EMAIL` | `email` | Adresse e-mail valide. |
 | `Rules::URL` | `url` | URL valide (restriction de schéma optionnelle). |
 | `Rules::UUID` | `uuid` | UUID valide et non nul. |

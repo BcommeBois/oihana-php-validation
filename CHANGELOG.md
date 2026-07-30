@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`rules\AfterRule` — a drop-in replacement for the `after` rule shipped with Somnambulist, which
+  cannot be used on a field that may be absent.** The shipped one does not skip a missing attribute:
+  it hands `null` to a parameter typed `string` and dies with a `TypeError`; and it raises a
+  `ParameterException` on a value that is not a date at all. Both are fatal, so a request carrying an
+  optional date — or a misspelt one — ends in a **500** instead of the validation failure it is.
+  Composing `date|after:…` does not help: the validation loop runs every rule of an attribute, even
+  after one has already failed, so the unsafe one is reached anyway.
+  ```php
+  $factory->addRule( Rules::AFTER , new AfterRule() ) ;
+
+  // unchanged, and no longer fatal when the field is left out
+  [ 'validThrough' => after( 'yesterday' ) ]
+  ```
+  - **It registers under the name it replaces**, so nothing written against `after` has to change —
+    every existing rule string keeps working and only the behaviour behind it does. `addRule()` is a
+    plain assignment into the factory's rule map, and overriding is a documented extension point of
+    the upstream library, not a trick.
+  - **No new rule name, no new helper, no new constant.** An `after_date` alongside `after` would
+    have left the unsafe one in place, one autocompletion away, with nothing in either name to say
+    which is which.
+  - **The rule draws the line between the two sides of a validation.** The **value** comes from a
+    caller, so it never raises: absent or empty it passes (declare `Rules::REQUIRED` separately when
+    the field is mandatory), and anything unreadable as a date — a number, a boolean, a list, plain
+    nonsense — simply fails. The **reference** comes from the declaration, so a broken one raises: a
+    rule pointed at a moment nobody can read is a defect in the code, and refusing every request in
+    silence would hide it.
+  - An absent value **short-circuits before the reference is read**, so an optional field never fails
+    on a comparison it does not reach.
+  - **The replacement is scoped to the factory it is registered on**, and each consumer builds its
+    own: opting in is per-factory, never global.
+  - **Tests:** 12 `AfterRuleTest` cases — the name matching the rule it replaces, the absent value,
+    both sides of the comparison, the reference itself refused as not being after itself, nine
+    unreadable values refused rather than thrown, a relative reference honoured, the unreadable and
+    the missing reference both raising, the absent value never reaching a broken reference, **the
+    shipped rule pinned as fatal on both shapes** (so the day upstream fixes it we find out), and
+    **the replacement proven through a real `Factory`**: the very same rule string that used to raise
+    now yields a plain validation failure.
+  - **Wiki:** a new « Replacing a built-in rule » section in `rules.md` (FR + EN), the rule itself in
+    `other-rules.md`, and a warning on the `Rules::AFTER` row.
+
 ## [1.0.0] - 2026-06-20
 
 First release. The `oihana\validations` namespace is extracted from

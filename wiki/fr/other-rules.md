@@ -1,8 +1,56 @@
 # Autres règles
 
-Un ensemble de règles à usage général et spécifiques à un domaine : expressions de couleur hexadécimale, appartenance aux constantes d'une classe, vérifications d'instance, vérifications de préfixe de chaîne, ainsi que les règles d'authentification et HTTP construites au-dessus de `ConstantsRule`.
+Un ensemble de règles à usage général et spécifiques à un domaine : bornes de date, expressions de couleur hexadécimale, appartenance aux constantes d'une classe, vérifications d'instance, vérifications de préfixe de chaîne, ainsi que les règles d'authentification et HTTP construites au-dessus de `ConstantsRule`.
 
 Toutes ces règles étendent la classe de base `Rule` de Somnambulist : elles s'utilisent donc de trois façons : de manière autonome via `check()`, enregistrées sur une `Factory` sous un nom, ou encapsulées dans un `Validator`.
+
+## AfterRule
+
+Valide qu'une valeur est une date strictement **postérieure** à un moment de référence — un remplacement direct de la règle `after` fournie par Somnambulist.
+
+La règle fournie ne peut pas servir sur un champ susceptible d'être absent. Elle ne saute pas un attribut manquant : elle passe `null` à un paramètre typé `string` et meurt sur une `TypeError` ; et elle lève une `ParameterException` sur une valeur qui n'est pas une date du tout. Ces deux erreurs sont fatales : une requête portant une date facultative — ou mal orthographiée — se termine donc en **500** au lieu de l'échec de validation qu'elle est. Composer `date|after:…` n'y change rien : la boucle de validation exécute toutes les règles d'un attribut, même après qu'une première a échoué, donc la règle dangereuse est atteinte quand même.
+
+Celle-ci place la frontière là où elle doit être, entre les deux côtés d'une validation :
+
+- la **valeur** vient d'un appelant : elle ne lève jamais. Absente ou vide, elle passe — déclarez `Rules::REQUIRED` à côté lorsque le champ est obligatoire ; tout ce qui n'est pas une date lisible, un nombre, un booléen, une liste ou n'importe quoi, **échoue** simplement ;
+- la **référence** vient de la déclaration : une référence cassée **lève** une `ParameterException`. Une règle pointée sur un moment que personne ne sait lire est un défaut du code, et refuser toutes les requêtes en silence le masquerait.
+
+Une valeur absente court-circuite avant que la référence ne soit lue : un champ facultatif n'échoue donc jamais sur une comparaison qu'il n'atteint pas.
+
+**Référence** — remplie depuis l'expression `after:<référence>` ; toute expression que `strtotime()` comprend, absolue ou relative, exactement comme la règle qu'elle remplace.
+
+```php
+use oihana\validations\rules\AfterRule;
+
+$rule = new AfterRule();
+$rule->fillParameters( [ 'yesterday' ] );
+
+$rule->check( null );          // true  (absente : ce n'est pas une infraction)
+$rule->check( '' );            // true
+$rule->check( '2099-01-01' );  // true
+$rule->check( '2001-01-01' );  // false (avant la borne)
+$rule->check( 'banana' );      // false (illisible : refusée, jamais levée)
+$rule->check( 42 );            // false
+```
+
+**Elle s'enregistre sous le nom qu'elle remplace**, donc aucune chaîne de règles n'a besoin de changer — voir [Remplacer une règle intégrée](rules.md#remplacer-une-règle-intégrée) :
+
+```php
+use Somnambulist\Components\Validation\Factory;
+
+use oihana\validations\enums\Rules;
+
+use function oihana\validations\rules\helpers\after;
+
+$factory = new Factory();
+$factory->addRule( Rules::AFTER, new AfterRule() );
+
+// Exactement la même expression qu'avant — mais plus fatale quand le champ est omis.
+$factory->validate( [], [ 'validThrough' => after( 'yesterday' ) ] )->passes();          // true
+$factory->validate( [ 'validThrough' => 'banana' ], [ 'validThrough' => after( 'yesterday' ) ] )->passes(); // false
+```
+
+`Rules::NULLABLE` est inutile à côté d'elle : tolérer une valeur absente est précisément ce que fait la règle.
 
 ## ColorRule
 

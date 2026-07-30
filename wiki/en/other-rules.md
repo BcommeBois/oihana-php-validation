@@ -1,8 +1,56 @@
 # Other rules
 
-A grab-bag of general-purpose and domain-specific rules: hex color expressions, membership in a class's constants, instance-of checks, string-prefix checks, and the authentication / HTTP rules built on top of `ConstantsRule`.
+A grab-bag of general-purpose and domain-specific rules: date bounds, hex color expressions, membership in a class's constants, instance-of checks, string-prefix checks, and the authentication / HTTP rules built on top of `ConstantsRule`.
 
 All of these extend the Somnambulist `Rule` base class, so they can be used three ways: standalone via `check()`, registered on a `Factory` under a name, or wrapped inside a `Validator`.
+
+## AfterRule
+
+Validates that a value is a date strictly **after** a reference moment — a drop-in replacement for the `after` rule that ships with Somnambulist.
+
+The shipped one cannot be used on a field that may be absent. It does not skip a missing attribute: it hands `null` to a parameter typed `string` and dies with a `TypeError`, and it raises a `ParameterException` on a value that is not a date at all. Both are fatal, so a request carrying an optional date — or a misspelt one — ends in a **500** instead of the validation failure it is. Composing `date|after:…` does not help: the validation loop runs every rule of an attribute, even after one has already failed, so the unsafe one is reached anyway.
+
+This one draws the line where it belongs, between the two sides of a validation:
+
+- the **value** comes from a caller, so it never raises. Absent or empty, it passes — declare `Rules::REQUIRED` separately when the field is mandatory; anything that is not a readable date, a number, a boolean, a list or plain nonsense, simply **fails**;
+- the **reference** comes from the declaration, so a broken one **raises** a `ParameterException`. A rule pointed at a moment nobody can read is a defect in the code, and silently refusing every request would hide it.
+
+An absent value short-circuits before the reference is read, so an optional field never fails on a comparison it does not reach.
+
+**Reference** — filled from the `after:<reference>` expression; any expression `strtotime()` understands, absolute or relative, exactly like the rule it stands in for.
+
+```php
+use oihana\validations\rules\AfterRule;
+
+$rule = new AfterRule();
+$rule->fillParameters( [ 'yesterday' ] );
+
+$rule->check( null );          // true  (absent: not a violation)
+$rule->check( '' );            // true
+$rule->check( '2099-01-01' );  // true
+$rule->check( '2001-01-01' );  // false (before the bound)
+$rule->check( 'banana' );      // false (unreadable: refused, never thrown)
+$rule->check( 42 );            // false
+```
+
+**It is registered under the name it replaces**, so no rule string has to change — see [Replacing a built-in rule](rules.md#replacing-a-built-in-rule):
+
+```php
+use Somnambulist\Components\Validation\Factory;
+
+use oihana\validations\enums\Rules;
+
+use function oihana\validations\rules\helpers\after;
+
+$factory = new Factory();
+$factory->addRule( Rules::AFTER, new AfterRule() );
+
+// The very same expression as before — no longer fatal when the field is left out.
+$factory->validate( [], [ 'validThrough' => after( 'yesterday' ) ] )->passes();          // true
+$factory->validate( [ 'validThrough' => 'banana' ], [ 'validThrough' => after( 'yesterday' ) ] )->passes(); // false
+```
+
+`Rules::NULLABLE` is not needed alongside it: tolerating an absent value is what the rule does.
 
 ## ColorRule
 
