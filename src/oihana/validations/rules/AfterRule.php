@@ -47,7 +47,7 @@ use oihana\validations\enums\Rules;
  *
  * @package oihana\validations\rules
  * @author  Marc Alcaraz (ekameleon)
- * @since   1.0.6
+ * @since   1.1.0
  */
 class AfterRule extends Rule
 {

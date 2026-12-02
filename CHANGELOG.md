@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
 ### Added
 
 - **`rules\AfterRule` — a drop-in replacement for the `after` rule shipped with Somnambulist, which
@@ -48,6 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     now yields a plain validation failure.
   - **Wiki:** a new « Replacing a built-in rule » section in `rules.md` (FR + EN), the rule itself in
     `other-rules.md`, and a warning on the `Rules::AFTER` row.
+
+### Changed
+
+- `rules\ISO8601DateTimeOrDurationRule` delegates its check to `isIso8601DateTimeOrDuration()`, the helper
+  `oihana/php-standards` ships since 1.1.0, instead of combining `isIso8601DateTime()` and `isIso8601Duration()`
+  itself. What the rule accepts and refuses is unchanged. **`oihana/php-standards` 1.1.0 or later is required** :
+  update both libraries together, an older one does not declare the function.
 
 ## [1.0.0] - 2026-06-20
 

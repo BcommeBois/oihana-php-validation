@@ -6,8 +6,7 @@ use oihana\validations\enums\Rules;
 use Somnambulist\Components\Validation\Rule;
 use Stringable;
 
-use function org\iso\helpers\isIso8601DateTime;
-use function org\iso\helpers\isIso8601Duration;
+use function org\iso\helpers\isIso8601DateTimeOrDuration;
 
 /**
  * Validates whether a value is either a valid ISO 8601 date-time or
@@ -18,9 +17,7 @@ use function org\iso\helpers\isIso8601Duration;
  * Consumers typically resolve any duration into an absolute date at write
  * time so storage stays normalised.
  *
- * Composition:
- * - Absolute date-time : delegated to {@see isIso8601DateTime()}
- * - Duration           : delegated to {@see isIso8601Duration()}
+ * The two shapes are checked by {@see isIso8601DateTimeOrDuration()}.
  *
  * Pure ISO 8601 calendar dates (`YYYY-MM-DD` without a time component) are
  * **not** accepted — combine with {@see ISO8601DateRule} via a sibling
@@ -88,13 +85,6 @@ class ISO8601DateTimeOrDurationRule extends Rule
             return false ;
         }
 
-        $value = (string) $value ;
-
-        if ( isIso8601Duration( $value , $this->strict ) )
-        {
-            return true ;
-        }
-
-        return isIso8601DateTime( $value , $this->strict ) ;
+        return isIso8601DateTimeOrDuration( (string) $value , $this->strict ) ;
     }
 }
